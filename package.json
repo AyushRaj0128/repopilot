@@ -1,0 +1,22 @@
+{
+  "name": "repopilot-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GitHub Workflow Bot (RepoPilot) monorepo",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "dev:server": "npm run dev --workspace=@repopilot/server",
+    "dev:dashboard": "npm run dev --workspace=@repopilot/dashboard",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\""
+  },
+  "devDependencies": {
+    "prettier": "^3.3.3",
+    "typescript": "^5.5.4"
+  }
+}
