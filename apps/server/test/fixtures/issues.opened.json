@@ -1,0 +1,28 @@
+{
+  "action": "opened",
+  "issue": {
+    "number": 42,
+    "title": "App crashes on login",
+    "body": "When clicking submit on the login form, the app crashes with an exception.",
+    "user": {
+      "login": "octocat",
+      "type": "User"
+    },
+    "labels": []
+  },
+  "repository": {
+    "id": 99999,
+    "name": "hello-world",
+    "full_name": "octocat/hello-world",
+    "owner": {
+      "login": "octocat"
+    }
+  },
+  "sender": {
+    "login": "octocat",
+    "type": "User"
+  },
+  "installation": {
+    "id": 12345
+  }
+}

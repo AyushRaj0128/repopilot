@@ -1,0 +1,28 @@
+{
+  "action": "created",
+  "issue": {
+    "number": 101,
+    "title": "feat(auth): implement user sessions and refresh tokens",
+    "pull_request": {
+      "url": "https://api.github.com/repos/octocat/hello-world/pulls/101"
+    }
+  },
+  "comment": {
+    "id": 888123,
+    "body": "/repopilot recheck",
+    "user": {
+      "login": "octocat"
+    }
+  },
+  "repository": {
+    "id": 99999,
+    "name": "hello-world",
+    "full_name": "octocat/hello-world"
+  },
+  "sender": {
+    "login": "octocat"
+  },
+  "installation": {
+    "id": 12345
+  }
+}

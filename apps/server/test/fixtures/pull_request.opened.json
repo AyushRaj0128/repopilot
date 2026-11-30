@@ -1,0 +1,37 @@
+{
+  "action": "opened",
+  "number": 101,
+  "pull_request": {
+    "number": 101,
+    "title": "feat(auth): implement user sessions and refresh tokens",
+    "body": "Fixes #42. Added JWT handling and session cookies.",
+    "state": "open",
+    "draft": false,
+    "user": {
+      "login": "octocat",
+      "type": "User"
+    },
+    "head": {
+      "ref": "feat/sessions",
+      "sha": "abc123def456"
+    },
+    "base": {
+      "ref": "main"
+    },
+    "additions": 45,
+    "deletions": 12,
+    "changed_files": 3
+  },
+  "repository": {
+    "id": 99999,
+    "name": "hello-world",
+    "full_name": "octocat/hello-world"
+  },
+  "sender": {
+    "login": "octocat",
+    "type": "User"
+  },
+  "installation": {
+    "id": 12345
+  }
+}
