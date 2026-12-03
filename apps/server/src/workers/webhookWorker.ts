@@ -1,7 +1,8 @@
 import { Worker, Job } from 'bullmq';
 import mongoose from 'mongoose';
-import { DEFAULT_CONFIG } from '@repopilot/shared';
+import { DEFAULT_CONFIG, PrChangedFile } from '@repopilot/shared';
 import { getInstallationClient } from '../github/auth.js';
+import { publishCheckRun } from '../github/checkRunService.js';
 import { QUEUE_NAMES, getRedisClient, registerInMemoryHandler } from '../queues/queueManager.js';
 import { Repository } from '../models/repository.model.js';
 import { Installation } from '../models/installation.model.js';
@@ -9,6 +10,7 @@ import { IssueState } from '../models/issueState.model.js';
 import { WebhookDelivery } from '../models/webhookDelivery.model.js';
 import { ActivityLog } from '../models/activityLog.model.js';
 import { evaluateIssueLabels, calculateTokenSimilarity } from '../rules/issueRules.js';
+import { runPrChecks } from '../rules/prChecks.js';
 import { rootLogger, getDeliveryLogger } from '../utils/logger.js';
 
 const DEFAULT_LABEL_COLORS: Record<string, string> = {
@@ -242,6 +244,136 @@ export async function processWebhookJob(data: any): Promise<void> {
               { upsert: true }
             );
           }
+        }
+        break;
+      }
+
+      case 'pull_request': {
+        if (!isMongoConnected) break;
+
+        if (!['opened', 'synchronize', 'reopened', 'ready_for_review'].includes(action)) {
+          break;
+        }
+
+        const repoId = payload.repository.id;
+        const [owner, repo] = payload.repository.full_name.split('/');
+        const pr = payload.pull_request;
+        const prNumber = pr.number;
+        const instId = payload.installation.id;
+
+        const repoDoc = await Repository.findOne({ repoId });
+        if (repoDoc?.paused) {
+          logger.info('Repo automation paused, skipping PR checks');
+          break;
+        }
+
+        const config = repoDoc?.settings || DEFAULT_CONFIG;
+        if (pr.draft && config.prSummary.skipDrafts) break;
+        if (config.prSummary.ignoreAuthors?.includes(pr.user?.login)) break;
+
+        const octokit = await getInstallationClient(instId);
+        const filesRes = await octokit.pulls.listFiles({
+          owner,
+          repo,
+          pull_number: prNumber,
+          per_page: 100
+        });
+
+        let totalAdditions = 0;
+        let totalDeletions = 0;
+        const changedFiles: PrChangedFile[] = filesRes.data.map((f) => {
+          totalAdditions += f.additions;
+          totalDeletions += f.deletions;
+          return {
+            filename: f.filename,
+            status: f.status as PrChangedFile['status'],
+            additions: f.additions,
+            deletions: f.deletions,
+            changes: f.changes,
+            patch: f.patch
+          };
+        });
+
+        const checkResult = runPrChecks(
+          {
+            number: prNumber,
+            title: pr.title,
+            body: pr.body || '',
+            author: pr.user?.login || 'unknown',
+            baseBranch: pr.base.ref,
+            headBranch: pr.head.ref,
+            changedFiles,
+            totalAdditions,
+            totalDeletions
+          },
+          config.checks
+        );
+
+        await publishCheckRun(octokit, owner, repo, pr.head.sha, checkResult);
+
+        await ActivityLog.create({
+          repoId,
+          type: 'pr_check',
+          targetType: 'pull_request',
+          targetNumber: prNumber,
+          detail: { conclusion: checkResult.conclusion, findingsCount: checkResult.findings.length }
+        });
+        break;
+      }
+
+      case 'check_run':
+      case 'check_suite': {
+        if (!isMongoConnected || action !== 'rerequested') break;
+
+        const repoId = payload.repository.id;
+        const [owner, repo] = payload.repository.full_name.split('/');
+        const instId = payload.installation.id;
+        const headSha = payload.check_run?.head_sha || payload.check_suite?.head_sha;
+        const prs = payload.check_run?.pull_requests || payload.check_suite?.pull_requests || [];
+
+        if (prs.length > 0 && headSha) {
+          const prNumber = prs[0].number;
+          const repoDoc = await Repository.findOne({ repoId });
+          const config = repoDoc?.settings || DEFAULT_CONFIG;
+          const octokit = await getInstallationClient(instId);
+
+          const [pr, filesRes] = await Promise.all([
+            octokit.pulls.get({ owner, repo, pull_number: prNumber }),
+            octokit.pulls.listFiles({ owner, repo, pull_number: prNumber, per_page: 100 })
+          ]);
+
+          let totalAdditions = 0;
+          let totalDeletions = 0;
+          const changedFiles: PrChangedFile[] = filesRes.data.map((f) => {
+            totalAdditions += f.additions;
+            totalDeletions += f.deletions;
+            return {
+              filename: f.filename,
+              status: f.status as PrChangedFile['status'],
+              additions: f.additions,
+              deletions: f.deletions,
+              changes: f.changes,
+              patch: f.patch
+            };
+          });
+
+          const checkResult = runPrChecks(
+            {
+              number: prNumber,
+              title: pr.data.title,
+              body: pr.data.body || '',
+              author: pr.data.user?.login || 'unknown',
+              baseBranch: pr.data.base.ref,
+              headBranch: pr.data.head.ref,
+              changedFiles,
+              totalAdditions,
+              totalDeletions
+            },
+            config.checks
+          );
+
+          await publishCheckRun(octokit, owner, repo, headSha, checkResult);
+          logger.info({ prNumber, headSha }, 'Check re-run completed');
         }
         break;
       }
