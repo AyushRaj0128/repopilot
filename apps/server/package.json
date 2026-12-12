@@ -18,7 +18,7 @@
     "@octokit/rest": "^21.0.0",
     "@octokit/webhooks": "^13.3.0",
     "@repopilot/shared": "*",
-    "bullmq": "^5.8.6",
+    "bullmq": "^6.7.13",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
