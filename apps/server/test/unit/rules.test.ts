@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { evaluateIssueLabels, calculateTokenSimilarity } from '../../src/rules/issueRules.js';
+import { calculateSizeLabel, ALL_SIZE_LABELS } from '../../src/rules/sizeLabeler.js';
 import { DEFAULT_CONFIG } from '@repopilot/shared';
 
 describe('Issue Rules Engine', () => {
@@ -77,5 +78,19 @@ describe('Issue Rules Engine', () => {
     const unrelated = 'Add dark mode toggle in navbar';
     const lowScore = calculateTokenSimilarity(textA, unrelated);
     expect(lowScore).toBe(0);
+  });
+});
+
+describe('Size Labeler', () => {
+  it('correctly maps lines to sizes', () => {
+    expect(calculateSizeLabel(5)).toBe('size/XS');
+    expect(calculateSizeLabel(25)).toBe('size/S');
+    expect(calculateSizeLabel(150)).toBe('size/M');
+    expect(calculateSizeLabel(600)).toBe('size/L');
+    expect(calculateSizeLabel(2000)).toBe('size/XL');
+  });
+
+  it('contains all standard size labels', () => {
+    expect(ALL_SIZE_LABELS).toEqual(['size/XS', 'size/S', 'size/M', 'size/L', 'size/XL']);
   });
 });

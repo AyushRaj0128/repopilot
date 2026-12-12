@@ -26,6 +26,7 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Vitest / testing
+# Vitest / Vite
 .vitest/
+.vite/
 node_modules

@@ -1,5 +1,6 @@
 import { Worker } from 'bullmq';
 import { startWebhookWorker } from './webhookWorker.js';
+import { startDigestWorker } from './digestWorker.js';
 import { rootLogger } from '../utils/logger.js';
 import { closeQueues } from '../queues/queueManager.js';
 
@@ -8,6 +9,9 @@ const activeWorkers: Worker[] = [];
 export function startAllWorkers(): void {
   const webhookWorker = startWebhookWorker();
   if (webhookWorker) activeWorkers.push(webhookWorker);
+
+  const digestWorker = startDigestWorker();
+  if (digestWorker) activeWorkers.push(digestWorker);
 
   rootLogger.info({ workerCount: activeWorkers.length }, 'Worker processes initialized');
 }

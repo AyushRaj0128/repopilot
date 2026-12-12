@@ -1,0 +1,71 @@
+version: 1
+
+labels:
+  mode: rules
+  autoCreate: true
+  allowed:
+    - bug
+    - enhancement
+    - question
+    - documentation
+    - needs-triage
+  rules:
+    - label: bug
+      match: "crash|error|exception|fails|broken"
+    - label: question
+      match: "how do I|question|how to"
+    - label: enhancement
+      match: "feature|add support|request"
+    - label: documentation
+      match: "docs|readme|typo|documentation"
+
+prSummary:
+  enabled: true
+  onSynchronize: false
+  skipDrafts: true
+  maxDiffTokens: 6000
+  ignoreAuthors:
+    - "dependabot[bot]"
+
+checks:
+  titleFormat:
+    enabled: true
+    severity: fail
+    pattern: "^(feat|fix|docs|chore|refactor|test|ci|perf|build)(\\(.+\\))?: .+"
+  prSize:
+    enabled: true
+    warnAt: 500
+    failAt: 1500
+  linkedIssue:
+    enabled: true
+    severity: warn
+  testsChanged:
+    enabled: true
+    severity: warn
+    srcPaths:
+      - "src/"
+    testPaths:
+      - "test/"
+      - ".test."
+      - ".spec."
+  secretScan:
+    enabled: true
+  forbiddenFiles:
+    - ".env"
+    - "*.pem"
+
+digest:
+  frequency: weekly
+  day: monday
+  time: "09:00"
+  timezone: "Asia/Kolkata"
+  destinations: []
+  postEmpty: false
+  staleIssueDays: 30
+  stalePrReviewDays: 3
+
+notifications:
+  realtime:
+    - high_risk_pr
+    - main_check_failed
+    - release
